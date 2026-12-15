@@ -375,6 +375,9 @@ dialog[open]{animation:dpop .45s var(--ease)}
 .dlg .row{display:flex;gap:10px;flex-wrap:wrap}
 .b-wa{background:#1f7a4d;color:#fff}
 .b-wa:hover{background:#196640}
+.wa-list{display:flex;flex-direction:column;gap:10px;width:100%}
+.wa-list .btn{width:100%}
+.b-wa.sent{background:#e7f2ec;color:#1f7a4d;border-color:#1f7a4d}
 .dlg .close{position:absolute;top:14px;right:14px;width:40px;height:40px;border-radius:50%;border:0;background:transparent;display:grid;place-items:center}
 .dlg .close:hover{background:rgba(13,27,61,.08)}
 .toast{position:fixed;left:50%;top:18px;transform:translate(-50%,-180%);background:var(--navy);color:#fff;padding:10px 18px;border-radius:999px;font-size:14px;z-index:70;transition:transform .5s var(--ease);box-shadow:0 10px 30px -10px rgba(0,0,0,.5);border:1px solid rgba(230,210,160,.3)}
@@ -388,7 +391,7 @@ dialog[open]{animation:dpop .45s var(--ease)}
     <p class="sub" id="send-sub"></p>
     <div class="sum" id="sum"></div>
     <div class="row">
-      <a class="btn b-wa" id="send-wa" target="_blank" rel="noopener">Enviar pelo WhatsApp</a>
+      <div class="wa-list" id="send-wa"></div>
       <button class="btn b-fix" id="send-copy" type="button">Copiar texto</button>
     </div>
   </div>
@@ -399,9 +402,9 @@ dialog[open]{animation:dpop .45s var(--ease)}
 <script>
 {
 /* ═══════════ CONFIGURAÇÃO ═══════════
-   whatsapp: número da agência que recebe as respostas, só dígitos com 55 e DDD (ex.: "5531999998888").
+   whatsapp: números da agência que recebem as respostas, só dígitos com 55 e DDD (ex.: ["5531999998888"]). Cada número vira um botão.
    Vazio: o WhatsApp abre com o texto pronto e a cliente escolhe o contato. */
-const CONFIG = { whatsapp: "", cliente: "Sabrine Moreira", periodo: "dezembro de 2026", storageKey: "aprovacao-sabrine-dez-2026" };
+const CONFIG = { whatsapp: ["5531973121759", "5531985930731"], cliente: "Sabrine Moreira", periodo: "dezembro de 2026", storageKey: "aprovacao-sabrine-dez-2026" };
 
 /* ═══════════ ARTES ═══════════ (para trocar uma arte, substitua o arquivo em /artes com o mesmo nome) */
 const ARTES = [
@@ -769,7 +772,10 @@ document.addEventListener("click", e => {
   $("#send-sub").textContent = r.pend.length ? `Ainda faltam ${r.pend.length} arte${r.pend.length > 1 ? "s" : ""} sem resposta. Você pode enviar assim mesmo e responder o resto depois.` : "Todas as artes têm resposta. Confira e envie.";
   const block = (cor, tit, arr, extra) => arr.length ? `<div><h4><i style="background:${cor}"></i>${tit} (${arr.length})</h4><ul>${arr.map(a => `<li>${n(a)}. ${esc(a.titulo)}${extra ? extra(a) : ""}</li>`).join("")}</ul></div>` : "";
   $("#sum").innerHTML = block("var(--ok)", "Aprovadas", r.ok) + block("var(--fix)", "Com ajuste", r.fix, a => `<em>${esc(onde(a, state[a.id]))}: ${esc(state[a.id].nota)}</em>`) + block("#9aa0ab", "Sem resposta", r.pend);
-  $("#send-wa").href = `https://wa.me/${CONFIG.whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent(r.t)}`;
+  const nums = [].concat(CONFIG.whatsapp).map(x => String(x).replace(/\D/g, "")).filter(Boolean), msg = encodeURIComponent(r.t);
+  const fmt = x => x.length >= 12 ? `(${x.slice(2,4)}) ${x.slice(4,-4)}-${x.slice(-4)}` : x;
+  $("#send-wa").innerHTML = (nums.length ? nums : [""]).map(x => `<a class="btn b-wa" target="_blank" rel="noopener" href="https://wa.me/${x}?text=${msg}">${x && nums.length > 1 ? "Enviar para " + fmt(x) : "Enviar pelo WhatsApp"}</a>`).join("");
+  if (nums.length > 1) document.querySelectorAll("#send-wa a").forEach(a => a.addEventListener("click", () => { a.classList.add("sent"); a.textContent = a.textContent.replace("Enviar para", "Enviado para") + " ✓"; }));
   dlg.showModal();
 });
 $("#send-x").onclick = () => dlg.close();
